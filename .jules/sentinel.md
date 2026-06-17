@@ -116,3 +116,8 @@
 **Vulnerability:** The application was using the standard `tokio::fs::create_dir_all` to create download directories in both `p2p_core/src/http_share/websocket/handler.rs` and `p2p_core/src/transfer/receiver.rs`. This relies on the default umask and may create overly permissive directories, potentially allowing unauthorized access to files downloaded or transferred by the user.
 **Learning:** Default directory creation in Rust does not apply restrictive modes, potentially leading to over-permissive directories for user data. Just like with configuration directories, user data directories should enforce strict permissions.
 **Prevention:** Always use custom helper functions like `crate::config::create_secure_dir_all_async` that correctly set strict permissions (e.g. `0o700` on Unix) when creating directories intended to hold sensitive or user-downloaded files.
+
+## 2024-06-17 - Insecure Directory Creation Across Workspaces
+**Vulnerability:** The standard `tokio::fs::create_dir_all` was used in `p2p_wan` to create download directories, which relies on default umasks and may create directories with overly permissive access rights, allowing unauthorized local access to sensitive downloaded files.
+**Learning:** Security fixes applied in one part of a workspace (like `p2p_core`) are easily missed when other components (`p2p_wan`) independently re-implement similar functionality using standard, insecure library calls.
+**Prevention:** Always use centralized, secure custom helpers (e.g., `p2p_core::config::create_secure_dir_all_async`) across the entire workspace for directory creation to enforce strict `0o700` permissions uniformly.
