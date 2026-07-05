@@ -116,3 +116,8 @@
 **Vulnerability:** The application was using the standard `tokio::fs::create_dir_all` to create download directories in both `p2p_core/src/http_share/websocket/handler.rs` and `p2p_core/src/transfer/receiver.rs`. This relies on the default umask and may create overly permissive directories, potentially allowing unauthorized access to files downloaded or transferred by the user.
 **Learning:** Default directory creation in Rust does not apply restrictive modes, potentially leading to over-permissive directories for user data. Just like with configuration directories, user data directories should enforce strict permissions.
 **Prevention:** Always use custom helper functions like `crate::config::create_secure_dir_all_async` that correctly set strict permissions (e.g. `0o700` on Unix) when creating directories intended to hold sensitive or user-downloaded files.
+
+## 2026-08-01 - [Insecure Directory Permissions in WAN Receiver]
+**Vulnerability:** The `p2p_wan` crate used `tokio::fs::create_dir_all` to create the download directory, which relies on the system's default umask. This could result in overly permissive permissions (e.g., world-readable or group-readable) for the directory where incoming files are stored over the network.
+**Learning:** Default standard library directory creation functions (like `std::fs::create_dir_all` and `tokio::fs::create_dir_all`) do not enforce strict ownership permissions.
+**Prevention:** Always use secure custom wrappers (like `p2p_core::config::create_secure_dir_all_async`) that enforce restrictive permissions (`0o700` on Unix) when creating directories intended to contain sensitive or user-downloaded data.
