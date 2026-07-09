@@ -121,3 +121,8 @@
 **Vulnerability:** The `p2p_wan` crate used `tokio::fs::create_dir_all` to create the download directory, which relies on the system's default umask. This could result in overly permissive permissions (e.g., world-readable or group-readable) for the directory where incoming files are stored over the network.
 **Learning:** Default standard library directory creation functions (like `std::fs::create_dir_all` and `tokio::fs::create_dir_all`) do not enforce strict ownership permissions.
 **Prevention:** Always use secure custom wrappers (like `p2p_core::config::create_secure_dir_all_async`) that enforce restrictive permissions (`0o700` on Unix) when creating directories intended to contain sensitive or user-downloaded data.
+
+## 2024-07-09 - [Prevent TOCTOU When Loading Configuration]
+**Vulnerability:** The application used `fs::read_to_string` to read sensitive files (like `config.json` and `endpoint_id.txt`), exposing a Time-of-Check to Time-of-Use (TOCTOU) vulnerability where file contents could be read without verifying underlying file permissions.
+**Learning:** Rust's standard `fs::read_to_string` abstracts away the open file descriptor, making it impossible to check file permissions at the precise moment of access. Overly permissive sensitive files could be modified by attackers undetected.
+**Prevention:** Always use `std::fs::File::open` to directly open the file, then inspect its `.metadata().permissions()` to verify safe permissions on the open descriptor before reading the contents. Warn and correct insecure permissions where possible.

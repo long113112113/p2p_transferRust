@@ -29,9 +29,15 @@ impl IdentityManager {
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    let mut perms = file.metadata().await.context("Failed to get metadata")?.permissions();
+                    let mut perms = file
+                        .metadata()
+                        .await
+                        .context("Failed to get metadata")?
+                        .permissions();
                     if perms.mode() & 0o077 != 0 {
-                        tracing::warn!("Secret key file has overly permissive group/other permissions. Attempting to fix. Note: TOCTOU risk exists if attacker holds descriptor.");
+                        tracing::warn!(
+                            "Secret key file has overly permissive group/other permissions. Attempting to fix. Note: TOCTOU risk exists if attacker holds descriptor."
+                        );
                         perms.set_mode(perms.mode() & !0o077);
                         let _ = file.set_permissions(perms).await;
                     }
@@ -39,7 +45,9 @@ impl IdentityManager {
 
                 let mut key_bytes = Vec::new();
                 use tokio::io::AsyncReadExt;
-                file.read_to_end(&mut key_bytes).await.context("Failed to read secret key file")?;
+                file.read_to_end(&mut key_bytes)
+                    .await
+                    .context("Failed to read secret key file")?;
 
                 let bytes: [u8; 32] = key_bytes
                     .try_into()
@@ -73,10 +81,16 @@ impl IdentityManager {
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    let mut perms = file.metadata().await.context("Failed to get metadata")?.permissions();
+                    let mut perms = file
+                        .metadata()
+                        .await
+                        .context("Failed to get metadata")?
+                        .permissions();
                     if perms.mode() & 0o777 != 0o600 {
                         perms.set_mode(0o600);
-                        file.set_permissions(perms).await.context("Failed to set file permissions")?;
+                        file.set_permissions(perms)
+                            .await
+                            .context("Failed to set file permissions")?;
                     }
                 }
 
@@ -101,9 +115,14 @@ impl IdentityManager {
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    let mut perms = file.metadata().context("Failed to get metadata")?.permissions();
+                    let mut perms = file
+                        .metadata()
+                        .context("Failed to get metadata")?
+                        .permissions();
                     if perms.mode() & 0o077 != 0 {
-                        tracing::warn!("Secret key file has overly permissive group/other permissions. Attempting to fix. Note: TOCTOU risk exists if attacker holds descriptor.");
+                        tracing::warn!(
+                            "Secret key file has overly permissive group/other permissions. Attempting to fix. Note: TOCTOU risk exists if attacker holds descriptor."
+                        );
                         perms.set_mode(perms.mode() & !0o077);
                         let _ = file.set_permissions(perms);
                     }
@@ -111,7 +130,8 @@ impl IdentityManager {
 
                 let mut key_bytes = Vec::new();
                 use std::io::Read;
-                file.read_to_end(&mut key_bytes).context("Failed to read secret key file")?;
+                file.read_to_end(&mut key_bytes)
+                    .context("Failed to read secret key file")?;
 
                 let bytes: [u8; 32] = key_bytes
                     .try_into()
@@ -122,7 +142,8 @@ impl IdentityManager {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let secret_key = SecretKey::generate(&mut rand::rng());
                 if let Some(parent) = key_path.parent() {
-                    crate::config::create_secure_dir_all(parent).context("Failed to create config directory")?;
+                    crate::config::create_secure_dir_all(parent)
+                        .context("Failed to create config directory")?;
                 }
 
                 // Remove existing file if it exists to prevent TOCTOU
@@ -143,10 +164,14 @@ impl IdentityManager {
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    let mut perms = file.metadata().context("Failed to get metadata")?.permissions();
+                    let mut perms = file
+                        .metadata()
+                        .context("Failed to get metadata")?
+                        .permissions();
                     if perms.mode() & 0o777 != 0o600 {
                         perms.set_mode(0o600);
-                        file.set_permissions(perms).context("Failed to set file permissions")?;
+                        file.set_permissions(perms)
+                            .context("Failed to set file permissions")?;
                     }
                 }
 

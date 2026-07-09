@@ -60,7 +60,7 @@ impl AppConfig {
             None => return Self::default(),
         };
 
-        match fs::read_to_string(&path) {
+        match read_secure_file(&path) {
             Ok(content) => serde_json::from_str(&content).unwrap_or_default(),
             Err(_) => Self::default(),
         }
@@ -124,6 +124,38 @@ pub fn write_secure_file(path: &Path, content: &str) -> std::io::Result<()> {
     file.write_all(content.as_bytes())
 }
 
+pub fn read_secure_file(path: &Path) -> std::io::Result<String> {
+    use std::io::Read;
+    let mut file = fs::File::open(path)?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let metadata = file.metadata()?;
+        let mut perms = metadata.permissions();
+        let mode = perms.mode() & 0o777;
+        if mode & 0o077 != 0 {
+            eprintln!(
+                "Warning: Insecure permissions {:o} on {}. Attempting to fix (note: cannot completely mitigate TOCTOU).",
+                mode,
+                path.display()
+            );
+            perms.set_mode(mode & !0o077);
+            if let Err(e) = file.set_permissions(perms) {
+                eprintln!(
+                    "Warning: Failed to fix permissions for {}: {}",
+                    path.display(),
+                    e
+                );
+            }
+        }
+    }
+
+    let mut content = String::new();
+    file.read_to_string(&mut content)?;
+    Ok(content)
+}
+
 pub fn get_config_dir() -> Option<PathBuf> {
     ProjectDirs::from(APP_QUALIFIER, APP_ORGANIZATION, APP_NAME)
         .map(|dirs| dirs.config_dir().to_path_buf())
@@ -139,7 +171,7 @@ pub fn get_or_create_endpoint_id() -> String {
 
     let endpoint_id_path = config_dir.join(ENDPOINT_ID_FILE);
 
-    if let Ok(id) = fs::read_to_string(&endpoint_id_path) {
+    if let Ok(id) = read_secure_file(&endpoint_id_path) {
         let id = id.trim().to_string();
         if !id.is_empty() {
             return id;
